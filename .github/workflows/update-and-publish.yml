@@ -1,0 +1,75 @@
+name: Update buoy data and publish
+
+on:
+  schedule:
+    - cron: "17 */3 * * *"   # every 3 hours, at :17 past to avoid the top-of-hour rush
+  workflow_dispatch:          # "Run workflow" button in the Actions tab
+  push:
+    branches: [main]          # republish whenever you change the page or the README
+
+# One run at a time, so two runs never commit data over each other.
+concurrency:
+  group: update-and-publish
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write          # to commit the refreshed data/
+    env:
+      # Folder that holds index.html, pipeline/ and data/, relative to the repo root.
+      # Leave "." if this dashboard is the whole repo; e.g. "sb-channel-heat" if it is a subfolder.
+      DASH_DIR: "."
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: ${{ env.DASH_DIR }}/pipeline/requirements.txt
+
+      - name: Install
+        run: pip install -r "$DASH_DIR/pipeline/requirements.txt"
+
+      - name: Build data (ERDDAP, NDBC files as backup)
+        id: data
+        continue-on-error: true  # if NOAA is down, still publish the last good data
+        run: python "$DASH_DIR/pipeline/build_data.py" --out "$DASH_DIR/data"
+
+      - name: Commit if anything changed
+        if: steps.data.outcome == 'success'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$DASH_DIR/data"
+          if git diff --cached --quiet; then
+            echo "Data unchanged."
+            exit 0
+          fi
+          git commit -m "Buoy data $(date -u +%Y-%m-%dT%H:%MZ)"
+          git pull --rebase --autostash
+          git push
+
+      # Commits pushed by this workflow do not trigger a Pages rebuild on their own,
+      # so the site is published from here, with the fresh data.
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: ${{ env.DASH_DIR }}
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
