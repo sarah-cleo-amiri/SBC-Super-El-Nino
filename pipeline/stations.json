@@ -1,0 +1,162 @@
+{
+  "baseline": [
+    1991,
+    2020
+  ],
+  "min_baseline_years": 5,
+  "min_obs_per_day": 6,
+  "channel_group": "channel",
+  "stations": [
+    {
+      "id": "46054",
+      "name": "West Santa Barbara Channel",
+      "where": "38 nmi west of Santa Barbara",
+      "group": "channel",
+      "operator": "NOAA NDBC",
+      "hull": "3 m discus",
+      "lat": 34.274,
+      "lon": -120.468,
+      "short": "West SBC",
+      "label": [
+        34,
+        -5,
+        "start"
+      ]
+    },
+    {
+      "id": "46053",
+      "name": "East Santa Barbara Channel",
+      "where": "12 nmi southwest of Santa Barbara",
+      "group": "channel",
+      "operator": "NOAA NDBC",
+      "hull": "3 m foam buoy",
+      "lat": 34.246,
+      "lon": -119.842,
+      "short": "East SBC",
+      "label": [
+        -40,
+        56,
+        "end"
+      ]
+    },
+    {
+      "id": "46218",
+      "name": "Harvest",
+      "where": "off Point Conception (CDIP 071)",
+      "group": "channel",
+      "operator": "Scripps CDIP",
+      "hull": "Waverider",
+      "lat": 34.452,
+      "lon": -120.78,
+      "short": "Harvest",
+      "label": [
+        -34,
+        -5,
+        "end"
+      ]
+    },
+    {
+      "id": "46216",
+      "name": "Goleta Point",
+      "where": "off Goleta (CDIP 107)",
+      "group": "channel",
+      "operator": "Scripps CDIP",
+      "hull": "Waverider",
+      "note": "Decommissioned November 2016",
+      "lat": 34.333,
+      "lon": -119.803,
+      "short": "Goleta Pt",
+      "label": [
+        -55,
+        -11,
+        "end"
+      ]
+    },
+    {
+      "id": "46217",
+      "name": "Anacapa Passage",
+      "where": "between Anacapa Island and Port Hueneme (CDIP 111)",
+      "group": "channel",
+      "operator": "Scripps CDIP",
+      "hull": "Waverider",
+      "lat": 34.167,
+      "lon": -119.435,
+      "note": "No temperature reports since May 2019",
+      "short": "Anacapa",
+      "label": [
+        37,
+        86,
+        "start"
+      ]
+    },
+    {
+      "id": "46011",
+      "name": "Point Arguello",
+      "where": "21 nmi northwest of Point Arguello (NDBC station name: Santa Maria)",
+      "group": "outer",
+      "operator": "NOAA NDBC",
+      "hull": "3 m discus",
+      "lat": 34.937,
+      "lon": -120.999,
+      "short": "Pt Arguello",
+      "label": [
+        0,
+        -40,
+        "middle"
+      ]
+    },
+    {
+      "id": "46069",
+      "name": "South Santa Rosa Island",
+      "where": "14 nmi southwest of Santa Rosa Island",
+      "group": "outer",
+      "operator": "NOAA NDBC",
+      "hull": "3 m foam buoy",
+      "lat": 33.657,
+      "lon": -120.227,
+      "short": "S. Santa Rosa Island",
+      "label": [
+        26,
+        44,
+        "start"
+      ]
+    },
+    {
+      "id": "46251",
+      "name": "Santa Cruz Island Basin",
+      "where": "south of Santa Cruz Island (CDIP 203; NDBC name Santa Cruz Basin)",
+      "group": "outer",
+      "operator": "Scripps CDIP",
+      "hull": "Waverider",
+      "lat": 33.769,
+      "lon": -119.565,
+      "short": "Santa Cruz Island Basin",
+      "label": [
+        -62,
+        -27,
+        "end"
+      ]
+    },
+    {
+      "id": "46025",
+      "name": "Santa Monica Basin",
+      "where": "33 nmi west-southwest of Santa Monica",
+      "group": "outer",
+      "operator": "NOAA NDBC",
+      "hull": "3 m discus",
+      "lat": 33.765,
+      "lon": -119.077,
+      "short": "Santa Monica Basin",
+      "label": [
+        0,
+        -66,
+        "middle"
+      ]
+    }
+  ],
+  "_help": {
+    "label": "map label offset [dx, dy, anchor] in map units (map is 1000 units wide)",
+    "group": "'channel' buoys feed the Channel-wide view; 'outer' buoys are shown for context",
+    "map_extent": "index.html's map covers 33.4-35.15 N, 118.7-121.3 W"
+  }
+}

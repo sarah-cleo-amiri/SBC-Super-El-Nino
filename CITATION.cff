@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "If you use this dashboard, its code or its derived data, please cite it as below, and credit the buoy data providers (NOAA NDBC; Scripps Institution of Oceanography CDIP)."
+type: software
+title: "Santa Barbara Channel Heat Trace Plot: a live marine heatwave dashboard from NOAA buoys"
+abstract: "Daily sea surface temperature from the NOAA and Scripps CDIP buoys of the Santa Barbara Channel, measured against each buoy's 1991–2020 normal, with marine heatwaves detected following Hobday et al. (2016, 2018). Monthly anomalies are drawn as a Heat Trace Plot adapted from NASA's Scientific Visualization Studio climate spiral (SVS 5190)."
+authors:
+  - given-names: "Sarah Cleo"
+    family-names: "Amiri"
+version: "1.0.0"
+license: MIT
+keywords:
+  - marine heatwave
+  - sea surface temperature
+  - Santa Barbara Channel
+  - NOAA NDBC
+  - El Niño
+  - climate spiral

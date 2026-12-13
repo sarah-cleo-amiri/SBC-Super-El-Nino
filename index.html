@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Santa Barbara Channel Heat Trace Plot</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Fraunces:opsz,wght@9..144,500;9..144,650&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a night-watch instrument that opens on one image, then turns into a clear, daylight report.
+   IDEA: each buoy's logbook wound into a climate spiral and stacked into a column, as in NASA SVS 5190 (after Ed Hawkins).
+   PICTURE: one large spiral on slate, white rings and month names, a trace from white to red (warmer) and blue (colder).
+   COLOUR and TYPE: black page, report in dark rounded panels (after the author's climate dashboard); Fraunces headers, IBM Plex Sans text, IBM Plex Mono small print; NASA's blue-white-crimson bar (measured from SVS 5190, stretched x3) for temperature, Roma's warm steps for heatwave categories; Lato in the spiral, Barlow elsewhere.
+   LAYOUT: finding, buoy filter, spiral | column, then map + now, 12-month chart, barcode, event log, today's figures, credits. */
+:root{--head:#ffefd5;--accent:#f0c450;--font-body:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif;--font-mono:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;--panel:#0a0d10;--night:#000;--nink:#f3f5f6;--nink2:#aab4bc;--gold:#e8c547;--green:#69d07c;--paper:#eef5fb;--paper2:#e2eef8;--sky:#cfe5f6;--ink:#f3f5f6;--ink2:#aab4bc;--ink3:#6e7982;--rule:#1c2227}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:76px}
+body{margin:0;background:#000;color:var(--ink);font:16px/1.6 var(--font-body);overflow-x:clip;-webkit-font-smoothing:antialiased}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+main{padding:0 max(3vw,10px) clamp(10px,2vw,24px)}
+main .band{padding:0;margin:0 auto clamp(10px,1.4vw,18px);max-width:1320px}
+main .band>.wrap{max-width:none;background:var(--panel);border:1px solid var(--rule);border-radius:16px;padding:clamp(22px,3.4vw,44px) clamp(18px,3.4vw,44px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2{font-family:Fraunces,Georgia,serif;font-weight:650;line-height:1.12;text-wrap:balance;margin:0;color:var(--head)}
+h3,.tg .gt{color:var(--head)!important}
+h2{font-size:clamp(24px,2.2vw,28px)}
+a{color:inherit;text-decoration-color:currentColor;text-underline-offset:3px}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.cap{font-size:15px;color:var(--ink2);margin:10px 0 0;max-width:72ch}
+.small{font:400 12.5px/1.6 var(--font-mono);color:var(--ink3)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{background:var(--night);color:var(--nink);color-scheme:dark}
+.hero .top{padding:clamp(24px,3.4vw,44px) max(5vw,16px) 14px}
+.hero h1{color:var(--accent);font-variation-settings:'opsz' 144;font-size:clamp(34px,5vw,57px);line-height:1.12;letter-spacing:-.01em;max-width:24ch}
+.kicker{margin:0 0 clamp(10px,1.4vw,18px);font:600 clamp(11px,1vw,13px)/1.6 var(--font-body);letter-spacing:.16em;text-transform:uppercase;color:#fff}
+.kicker .dot{margin:0 .55em;opacity:.7}
+.dek{font-size:17px;color:var(--nink2);max-width:70ch;margin:10px 0 0}
+.filters{position:relative;z-index:5;background:#000;border-block:1px solid #222;padding:12px max(5vw,16px)}
+.filters .wrap{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center}
+.chips{display:flex;flex-wrap:wrap;gap:6px;flex:1 1 520px}
+.chip{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 12px;border-radius:16px;border:1px solid #333;background:#111;cursor:pointer;font-size:14px;white-space:nowrap;color:var(--nink)}
+.chip .dot{width:10px;height:10px;border-radius:50%;background:#3a4650;flex:none}
+.chip{font-weight:500}
+.chip[aria-pressed=true]{font-weight:700}
+.chip .ck{display:none;width:13px;height:13px;margin-right:-1px;flex:none}
+.chip[aria-pressed=true] .ck{display:block}
+.chip.retired{opacity:1}
+.chips{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:flex-start}
+.cg{display:flex;flex-direction:column;gap:5px}
+.cgl{font:500 11px/1.2 var(--font-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--ink3)}
+.cgb{display:flex;flex-wrap:wrap;gap:6px}
+.showing{flex-basis:100%;margin:2px 0 0;font:400 12.5px/1.5 var(--font-mono);color:var(--ink2)}
+.seg{display:inline-flex;border:1px solid #333;border-radius:16px;overflow:hidden;flex:none}
+.seg button{min-height:32px;padding:0 12px;background:#111;border:0;cursor:pointer;font-size:14px;white-space:nowrap;color:var(--nink)}
+.seg button[aria-pressed=true]{background:var(--nink);color:#000}
+.flabel{font-size:14px;color:#7b8892;margin-right:4px}
+</style>
+<header class="hero">
+  <div class="top"><div class="wrap">
+    <p class="kicker">Santa Barbara Channel<span class="dot">·</span><span id="kyears">1980–2026</span><span class="dot">·</span>Sea Surface Temperature (SST) &amp; the 2026–27 “Super” El Niño<span class="dot">·</span>Author: Sarah Cleo Amiri</p>
+    <h1 id="headline">Marine heat in the Santa Barbara Channel</h1>
+    <p class="dek" id="dek">Sea surface temperature at the NOAA buoys, each measured against its own normal and traced around the year, one loop per year. Press play to watch the years go by.</p>
+    <p class="dek small" id="loadmsg" style="color:#7b8892">Loading buoy data…</p>
+  </div></div>
+  <nav class="filters" aria-label="Choose buoy and years">
+    <div class="wrap">
+      <div class="chips" id="chips" role="group" aria-label="Buoy"></div>
+      <div class="cg"><span class="cgl">Years</span><span class="seg" role="group" aria-label="Years shown"><button type="button" data-range="all" aria-pressed="true">Whole record</button><button type="button" data-range="2014" aria-pressed="false">Since 2014</button></span></div>
+      <p class="showing" id="showing" aria-live="polite"></p>
+    </div>
+  </nav>
+
+<style>
+.spirals{padding:clamp(18px,2.6vw,34px) max(5vw,16px) clamp(28px,4vw,52px)}
+.v{position:relative;width:100%;max-width:min(88vh,820px);aspect-ratio:1;margin:14px auto 0}
+.v canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.player{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-top:16px}
+.play{min-width:88px;min-height:44px;border-radius:22px;border:1px solid var(--nink);background:var(--nink);color:#000;padding:0 18px;cursor:pointer;font-weight:600}
+.player input[type=range]{flex:1 1 220px;accent-color:var(--gold);height:44px}
+.when{font-size:15px;color:var(--nink2);white-space:nowrap;min-width:9ch}
+.keys{display:flex;flex-wrap:wrap;gap:10px 28px;margin-top:10px;font-size:14px;color:var(--nink2);align-items:center}
+.ramp{display:grid;grid-template-columns:minmax(200px,340px);gap:4px}
+.ramp .bar{height:10px;border-radius:5px}
+.ramp .ticks{position:relative;height:16px;font-size:13px}
+.ramp .ticks span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.sw{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:5px}
+.cats{display:inline-flex;gap:12px;flex-wrap:wrap}
+.hero .cap{color:var(--nink2)}
+details.tw{margin-top:14px}
+details.tw summary{cursor:pointer;color:var(--nink2);font-size:15px;min-height:44px;display:flex;align-items:center}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:6px 7px;border-bottom:1px solid var(--rule);text-align:right;white-space:nowrap}
+th{color:var(--ink3);font-weight:500}
+td:first-child,th:first-child{text-align:left}
+tbody td{font-variant-numeric:tabular-nums}
+.hero th,.hero td{border-color:#222}.hero th{color:#7b8892}
+
+</style>
+  <section class="spirals" aria-labelledby="sp-title">
+    <div class="wrap">
+      <h2 id="sp-title" style="font-size:clamp(20px,2vw,24px)">Every month in the Channel</h2>
+      <p class="cap" id="sp-sub">Farther from the centre is warmer than normal. Months run clockwise from January at the top. </p>
+      <div class="v"><canvas id="spTop" role="img" aria-label="Heat Trace Plot of sea surface temperature anomaly, one loop per year"></canvas></div>
+      <div class="player">
+        <button type="button" class="play" id="play" aria-label="Play the years">Play</button>
+        <input type="range" id="scrub" min="0" max="1" step="0.01" value="1" aria-label="Month shown">
+        <span class="when" id="when" aria-live="off"></span>
+      </div>
+      <div class="keys">
+        <div class="ramp" aria-hidden="true"><span class="bar" id="rampbar"></span><span class="ticks" id="ramptk"></span></div>
+        <span>°C above or below normal</span>
+        <span>White rings: 0° (normal) and +2 °C</span>
+      </div>
+      <details class="tw"><summary>Show the Heat Trace Plot as a table of monthly anomalies</summary><div class="scroll" id="sptable"></div></details>
+    </div>
+  </section>
+</header>
+
+<style>
+.now{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:clamp(20px,3vw,44px);align-items:start;margin-top:18px}
+#map{width:100%;height:auto;display:block;border-radius:12px;background:#000}
+.pill{display:inline-block;padding:1px 8px;border-radius:10px;font-size:13px;font-weight:600}
+.pill.deg{font-variant-numeric:tabular-nums;white-space:nowrap;padding:1px 10px}
+#nowtable .short{display:none}
+@media(max-width:900px){.now{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){#nowtable .full,#nowtable .id{display:none}#nowtable .short{display:inline}#nowtable td,#nowtable th{padding:6px 3px}#nowtable td:first-child{white-space:normal;line-height:1.25}table{font-size:12.5px}.pill{font-size:11.5px;padding:1px 6px}main .band>.wrap{padding:20px 14px}}
+</style>
+<main>
+<section class="band" aria-labelledby="map-title">
+  <div class="wrap">
+    <h2 id="map-title">The buoys right now</h2>
+    <p class="cap">Each dot is coloured by today's departure from normal, on the same colour bar as the Heat Trace Plot, and labelled with the latest water temperature. A red ring means the buoy is in a marine heatwave now; a hollow marker is silent or retired. Tap a buoy to see its Heat Trace Plot.</p>
+    <div class="now">
+      <svg id="map" viewBox="0 0 1000 814.5" role="group" aria-label="Map of the Santa Barbara Channel buoys">
+        <rect width="1000" height="814.5" fill="#000"/>
+        <path d="M1000.0,521.2L981.2,520.3L978.4,523.4L967.3,525.0L965.9,525.8L964.5,532.1L960.4,532.9L959.0,535.2L950.7,525.8L941.0,519.5L902.2,513.2L893.9,507.7L885.6,504.6L881.5,504.6L870.4,496.7L860.7,495.1L849.6,488.9L838.5,485.7L838.5,487.3L845.5,488.9L844.1,491.2L835.8,488.1L809.5,469.2L805.3,467.6L806.7,466.1L803.9,464.5L803.9,466.1L801.2,467.6L799.8,463.7L797.0,461.4L792.8,452.7L791.5,446.4L784.5,433.8L783.2,429.9L784.5,426.8L783.2,426.0L780.4,416.6L773.5,407.1L767.9,408.7L763.8,406.3L754.1,400.0L744.4,388.3L740.2,385.9L736.1,387.5L734.7,386.7L719.5,371.0L716.7,369.4L713.9,370.2L707.0,361.5L704.2,360.0L701.5,361.5L697.3,357.6L686.2,355.3L680.7,351.3L677.9,351.3L668.2,341.9L661.3,343.5L655.8,340.3L647.5,339.5L639.2,341.9L632.2,341.1L619.8,344.2L618.4,347.4L612.8,351.3L603.2,350.5L581.0,341.1L575.5,340.3L563.0,341.9L561.6,342.7L560.2,347.4L556.1,345.0L546.4,345.8L542.2,340.3L538.1,339.5L529.8,333.2L515.9,332.5L509.0,327.0L503.5,326.2L496.5,320.7L491.0,322.2L485.5,319.9L464.7,321.5L448.1,315.2L434.2,316.7L387.2,317.5L329.0,325.4L324.8,329.3L317.9,325.4L311.0,306.5L304.1,292.4L294.4,286.1L286.1,283.7L277.8,277.4L261.2,278.2L251.5,268.0L252.8,255.4L257.0,242.9L263.9,228.7L266.7,219.3L268.1,207.5L254.2,182.3L258.4,171.3L263.9,136.0L261.2,131.3L257.0,129.7L248.7,115.5L243.2,117.1L241.8,113.2L243.2,101.4L252.8,69.2L255.6,53.5L257.0,35.4L255.6,19.7L251.5,4.7L247.3,0.0L241.8,0.0L1000.0,0.0L1000.0,521.2ZM484.1,521.9L481.3,528.2L481.3,533.7L486.8,539.9L496.5,544.7L507.6,543.1L507.6,554.1L511.8,557.2L511.8,562.7L500.7,562.7L492.4,565.9L481.3,575.3L473.0,576.1L468.8,578.5L460.5,578.5L457.8,581.6L457.8,584.7L452.2,584.0L432.8,571.4L427.3,561.2L423.2,557.2L419.0,547.8L416.2,546.2L413.5,540.7L409.3,539.2L403.8,534.4L409.3,531.3L416.2,530.5L423.2,532.9L428.7,531.3L434.2,532.1L443.9,524.2L448.1,523.4L463.3,526.6L471.6,523.4L477.2,517.9L482.7,517.9L484.1,521.9ZM370.5,512.4L373.3,513.2L380.2,519.5L381.6,526.6L365.0,526.6L360.8,528.2L348.4,523.4L344.2,520.3L340.1,520.3L337.3,523.4L329.0,521.1L327.6,518.7L331.8,517.2L340.1,510.1L344.2,511.7L353.9,506.9L358.1,502.2L358.1,499.9L360.8,502.2L363.6,507.7L360.8,510.9L363.6,513.2L367.8,514.0L370.5,512.4ZM676.5,525.8L673.8,533.7L669.6,537.6L661.3,538.4L658.5,540.7L632.2,541.5L621.2,547.8L612.8,550.2L610.1,553.3L607.3,554.1L599.0,552.5L594.8,552.5L592.1,554.9L576.8,552.5L569.9,554.1L567.2,550.9L561.6,549.4L557.5,550.2L551.9,545.4L547.8,544.7L545.0,539.2L545.0,534.4L543.6,531.3L547.8,524.2L547.8,520.3L539.5,512.4L531.2,508.5L529.8,510.1L527.0,509.3L525.6,506.9L529.8,503.8L531.2,498.3L536.7,500.6L554.7,502.2L563.0,505.4L567.2,509.3L574.1,510.9L581.0,509.3L592.1,509.3L599.0,510.9L601.8,514.0L603.2,512.4L611.5,515.6L621.2,525.8L628.1,527.4L632.2,526.6L640.5,528.9L647.5,525.8L650.2,521.9L650.2,517.2L666.8,509.3L683.5,519.5L680.7,523.4L676.5,525.8ZM713.5,528.7L723.1,530.6L738.5,527.8L747.3,527.8L746.2,530.1L730.8,532.5L715.4,532.5Z" fill="#afeeee"/>
+        <g font-size="24" fill="#3a3f45" font-family="IBM Plex Sans,system-ui,sans-serif">
+          <circle cx="615" cy="340" r="4.5"/><text x="625" y="324">Santa Barbara</text>
+          <circle cx="799" cy="407" r="4.5"/><text x="808" y="392">Ventura</text>
+        </g>
+        <g id="buoys" font-family="IBM Plex Sans,system-ui,sans-serif"></g>
+      </svg>
+      <div class="scroll"><table id="nowtable"><thead><tr><th>Buoy</th><th>Water</th><th>vs normal</th><th>Heatwave<span class="full"> today</span></th></tr></thead><tbody></tbody></table>
+        <p class="small" style="color:var(--ink3);margin-top:10px" id="nowmeta"></p></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.yc{position:relative;height:320px;margin-top:18px}
+.yc svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;font-family:var(--font-mono)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--ink2);margin-top:10px}
+.lk{display:inline-block;width:18px;height:2px;vertical-align:4px;margin-right:6px}
+</style>
+<section class="band" aria-labelledby="yc-title">
+  <div class="wrap">
+    <h2 id="yc-title">The last 12 months against the heatwave threshold</h2>
+    <p class="cap" id="yc-sub">Daily mean water temperature, the normal for each date, and the 90th-percentile line a marine heatwave has to stay above for five days or more.</p>
+    <div class="yc"><svg id="yc" role="img" aria-label="Daily sea surface temperature for the last 12 months"></svg></div>
+    <div class="legend" id="yclegend"></div>
+  </div>
+</section>
+
+<style>
+.tw{display:flex;flex-wrap:wrap;align-items:flex-start;gap:22px 28px;margin-top:18px;--t:clamp(40px,4.6vw,64px)}
+.tg{display:grid;grid-template-columns:minmax(6.5em,11em) repeat(6,var(--t));gap:6px}
+.tg .gt{grid-row:1;font:650 17px/1.2 Fraunces,Georgia,serif;color:var(--ink);text-align:center;align-self:end;padding-bottom:4px}
+.tg .ph{grid-row:2;writing-mode:vertical-rl;transform:rotate(180deg);font:400 12px/1 var(--font-mono);color:var(--ink2);justify-self:center;align-self:end;white-space:nowrap;padding-top:2px}
+.tg .lab{background:none;border:0;padding:0 6px 0 0;font-size:14px;color:var(--ink2);text-align:right;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tg .lab[aria-pressed=true]{color:var(--ink);font-weight:700}
+.tg .lab[aria-pressed=true]::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:#7cc3b6;margin-right:7px;vertical-align:1px}
+.tg .sub{font:400 11.5px/1 var(--font-mono);color:var(--ink3);text-align:right;align-self:end;padding:10px 6px 0 0;white-space:nowrap}
+.tile{height:calc(var(--t)*.76);border-radius:9px;display:grid;place-items:center;font:600 15px/1 var(--font-body);font-variant-numeric:tabular-nums;cursor:pointer}
+.tile:hover{outline:2px solid #fff;outline-offset:1px}
+.tile.na{background:#1c2227;cursor:default}
+.tile.na:hover{outline:0}
+.tg .run{font:400 11.5px/1.2 var(--font-mono);color:var(--ink3);display:grid;place-items:center;text-align:center;pointer-events:none;white-space:nowrap;overflow:hidden}
+@media(min-width:1000px){.tg.b{grid-template-columns:0 repeat(6,var(--t));margin-left:-6px}.tg.b .lab,.tg.b .sub{visibility:hidden;padding:0}}
+@media(max-width:600px){.tw{--t:34px}.tg{grid-template-columns:minmax(5.4em,1fr) repeat(6,var(--t));gap:4px}.tg .lab{font-size:12.5px;white-space:normal;line-height:1.1}.tile{font-size:13px;border-radius:7px}.tg .run{font-size:9.5px;line-height:1.05;white-space:normal;padding:0 2px}}
+.tlegend{display:flex;flex-wrap:wrap;align-items:center;gap:10px 22px;margin-top:18px;font-size:14px;color:var(--ink2)}
+.tlegend .ramp{display:inline-grid;grid-template-columns:repeat(6,auto);gap:0;vertical-align:middle}
+.tlegend .bar{height:12px;width:min(260px,60vw);border-radius:6px;display:block}
+.tlegend .ticks{display:flex;justify-content:space-between;width:min(260px,60vw);font:400 11.5px var(--font-mono);color:var(--ink3);margin-top:3px}
+.tlegend .sw{width:22px;height:16px;border-radius:5px;display:inline-grid;place-items:center;font:600 10.5px/1 var(--font-body);margin-right:6px;vertical-align:-3px}
+</style>
+<section class="band" aria-labelledby="bc-title">
+  <div class="wrap">
+    <h2 id="bc-title">Heatwave days at every buoy, period by period</h2>
+    <p class="cap">Each tile is one buoy in one period. Left: the share of days with data that fell in a marine heatwave, each buoy against its own 1991–2020 normal. Right: the strongest category the heatwaves reached. 1997–98 and 2014–16 are the last big El Niño and marine-heatwave years; 2026 is the year so far. Tap a row to see that buoy's Heat Trace Plot.</p>
+    <div class="tw" id="tiles"></div>
+    <div class="tlegend" id="tlegend"></div>
+  </div>
+</section>
+
+<style>
+.evh{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:10px}
+.dl{display:flex;flex-wrap:wrap;gap:8px}
+.dl a{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border:1px solid #2c343b;border-radius:22px;text-decoration:none;font-size:15px;background:transparent}
+</style>
+<section class="band" aria-labelledby="ev-title">
+  <div class="wrap">
+    <div class="evh"><h2 id="ev-title">Strongest heatwaves on record</h2>
+      <div class="dl"><a href="data/monthly_anomalies.csv" download>Monthly anomalies (CSV)</a><a href="data/heatwave_events.csv" download>All heatwave events (CSV)</a><a href="data/channel.json">Data (JSON)</a></div></div>
+    <p class="cap">Ranked by cumulative intensity: degrees above normal, summed over every day of the event.</p>
+    <div class="scroll" style="margin-top:14px"><table id="evtable"></table></div>
+  </div>
+</section>
+
+<style>
+.figs{}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:22px;border-top:2px solid var(--ink)}
+.kpi{padding:16px 18px 6px 0;border-right:1px solid var(--rule);margin-right:18px}
+.kpi:last-child{border-right:0;margin-right:0}
+.kpi .top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.kpi .ic{width:clamp(26px,2.4vw,32px);height:clamp(26px,2.4vw,32px);flex:none;color:var(--accent)}
+.kpi b{display:inline-block;font-size:clamp(26px,2.9vw,40px);font-weight:600;line-height:1.1;white-space:nowrap;padding:4px 14px 5px;border-radius:16px;font-variant-numeric:tabular-nums}
+.kpi span{display:block;font-size:15px;color:var(--ink2);margin-top:8px}
+.kpi i{font-style:normal;color:var(--ink);font-weight:600}
+@media(max-width:760px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi:nth-child(2){border-right:0;margin-right:0}}
+</style>
+<section class="band figs" aria-labelledby="fig-title">
+  <div class="wrap">
+    <h2 id="fig-title">Where things stand today</h2>
+    <div class="kpis" id="kpis" aria-live="polite"><div class="kpi"><b>…</b><span>Loading…</span></div></div>
+    <p class="small" style="color:var(--ink2);margin-top:16px" id="meta">Data: NOAA National Data Buoy Center and Scripps CDIP, via NOAA CoastWatch ERDDAP.</p>
+  </div>
+</section>
+
+<style>
+.about{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(20px,3vw,40px);margin-top:20px;font-size:15px;color:var(--ink2)}
+.about h3{font-size:17px;color:var(--ink);margin:0 0 6px;font-weight:600}
+.about p{margin:0 0 12px}
+.nasa{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center;border:1px solid var(--rule);background:#000;border-radius:12px;padding:16px;margin-top:14px;color:var(--ink2)}
+.ack{border-top:1px solid var(--rule);margin-top:10px;padding-top:18px;display:grid;grid-template-columns:minmax(0,72ch);gap:clamp(20px,3vw,40px);font-size:15px;color:var(--ink2)}
+.ack h3{font-size:17px;color:var(--ink);margin:0 0 6px;font-weight:600}
+.ack p{margin:0 0 10px}
+footer{background:#000;color:var(--ink3);padding:24px max(5vw,16px) 40px;font:400 12.5px/1.6 var(--font-mono)}
+@media(max-width:900px){.about,.ack{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" aria-labelledby="ab-title">
+  <div class="wrap">
+    <h2 id="ab-title">How this works, and who to thank</h2>
+    <div class="nasa">
+      <svg width="64" height="64" viewBox="-32 -32 64 64" aria-hidden="true"><circle r="31" fill="#000"/><g fill="none" stroke-width="2.2"><circle r="21" stroke="#e8c547" stroke-width="1"/><path d="M0-6a6 6 0 0 1 9 6a10 10 0 0 1-12 9a14 14 0 0 1-12-14a18 18 0 0 1 16-17a22 22 0 0 1 22 18" stroke="#b68c32"/></g></svg>
+      <p style="margin:0">The <a href="https://www.climate-lab-book.ac.uk/spirals/">climate spiral</a> was popularized by Ed Hawkins in 2016 and is animated by NASA's Scientific Visualization Studio in <a href="https://svs.gsfc.nasa.gov/5190/">NASA Climate Spiral 1880–Present</a> (ID 5190; released Nov 15, 2023, updated Nov 13, 2026; <a href="https://doi.org/10.5281/zenodo.15881696">doi:10.5281/zenodo.15881696</a>; visualizers Mark SubbaRao and Ed Hawkins, scientist Gavin A. Schmidt). This page's Heat Trace Plot adapts it, following the p5.js <a href="https://github.com/ThomasErhel/climate-spiral">climate-spiral</a> by Thomas Erhel, after Daniel Shiffman's Coding Train tutorial: white reference rings, month names around the circle, one loop per year. It is written from scratch for local buoys and uses none of NASA's data. Credit: NASA's Scientific Visualization Studio.</p>
+    </div>
+    <div class="about">
+      <div>
+        <h3>The data</h3>
+        <p>Water temperature (WTMP) from NOAA National Data Buoy Center buoys 46053, 46054, 46011, 46069 and 46025, and Scripps Institution of Oceanography CDIP Waverider buoys 46216, 46217, 46218 and 46251. Sensors sit within about 1.5 m of the surface. The data come from NOAA NMFS SWFSC ERD's <a href="https://coastwatch.pfeg.noaa.gov/erddap/tabledap/cwwcNDBCMet.html">CoastWatch ERDDAP</a> (dataset cwwcNDBCMet), with NDBC's own files as a backup.</p>
+        <p>A scheduled job rebuilds the data every three hours. The last 45 days are near-real-time data that have had less quality control than the archive.</p>
+      </div>
+      <div>
+        <h3>The method</h3>
+        <p>Daily means from at least six readings. Each buoy's normal and 90th-percentile threshold come from its own <span id="basetext">1991–2020</span> record (11-day window, 31-day smoothing), following Hobday et al. (2016). A marine heatwave is five or more days above the threshold; gaps of two days or less are joined.</p>
+        <p>Categories follow Hobday et al. (2018): the peak anomaly as a multiple of the gap between normal and threshold. 1× is Moderate, 2× Strong, 3× Severe and 4× Extreme. Heat Trace Plot values are the monthly mean of daily anomalies, from months with ten or more good days.</p>
+      </div>
+      <div>
+        <h3>Read with care</h3>
+        <p id="caveats">Buoys are single points on the map, and the Santa Barbara Channel’s localized upwelling patterns and mesoscale oceanographic features may result in widely different readings spatially. This is especially poignant in Eastern vs. Western SBC gradients.</p>
+        <h3 style="margin-top:14px">Further reading</h3>
+        <p>Chan et al. (2024), <a href="https://doi.org/10.3389/fmars.2024.1476542">Coastal marine heatwaves in the Santa Barbara Channel</a>. Hobday et al. (2016), <a href="https://doi.org/10.1016/j.pocean.2015.12.014">A hierarchical approach to defining marine heatwaves</a>. Hobday et al. (2018), <a href="https://doi.org/10.5670/oceanog.2018.205">Categorizing and naming marine heatwaves</a>. <a href="https://wmo.int/media/news/record-breaking-el-nino-set-continue-until-least-march-2027">WMO El Niño update, 3 Dec 2026</a>.</p>
+      </div>
+    </div>
+    <div class="ack">
+      <div>
+        <h3>Colour</h3>
+        <p>The Heat Trace Plot's colour bar is NASA's own, measured from the SVS 5190 spiral: steel blue when colder, off-white at normal, then salmon and crimson when warmer. It is stretched three times, because a single stretch of ocean swings about three times wider than the global mean. Blue against red stays distinct for the common red-green colour-vision deficiencies. Heatwave categories use steps from Roma's warm arm, one of Fabio Crameri's <a href="https://www.fabiocrameri.ch/colourpalettes/">Scientific colour maps</a> (version 9.0, <a href="https://doi.org/10.5281/zenodo.1243862">doi:10.5281/zenodo.1243862</a>; MIT licence).</p>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+<footer><div class="wrap">Santa Barbara Channel Heat Trace Plot · sea surface temperature (SST) from NOAA NDBC and Scripps CDIP · Heat Trace Plot after the climate spiral of Ed Hawkins, NASA's Scientific Visualization Studio (SVS 5190) and the p5.js climate spiral by Thomas Erhel · heatwave colours from Roma, Scientific colour maps by Fabio Crameri · not an official NOAA product</div></footer>
+
+<div id="tip" hidden style="position:fixed;z-index:20;pointer-events:none;background:#0a0d10;color:#f3f5f6;border:1px solid #2c343b;border-radius:8px;padding:8px 10px;font-size:14px;line-height:1.4;max-width:280px;box-shadow:0 8px 24px rgba(0,0,0,.35)"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const TAU=Math.PI*2,DAY=864e5,TZ='America/Los_Angeles';
+/* temperature colour bar measured from NASA SVS 5190's spiral (line colours read at each ring-calibrated radius),
+   in °C of NASA's global anomaly: steel blue -0.8, off-white 0, salmon +0.35, crimson +0.85 and beyond.
+   The Channel swings about three times wider than the global mean, so the bar is stretched x3 (STRETCH). */
+const STRETCH=3,CMIN=-3,CMAX=7;
+const NASA=[[-.8,'#43749a'],[-.55,'#5d89a3'],[-.35,'#99b3c1'],[-.15,'#d0dbe3'],[0,'#e6e3df'],[.15,'#f2d7c9'],[.35,'#f4a798'],[.55,'#e96d70'],[.85,'#c3465c']].map(([a,h])=>[a*STRETCH,[1,3,5].map(k=>parseInt(h.slice(k,k+2),16))]);
+function divRGB(a){if(a<=NASA[0][0])return NASA[0][1];for(let k=1;k<NASA.length;k++){const[a1,c1]=NASA[k];if(a<=a1){const[a0,c0]=NASA[k-1],f=(a-a0)/(a1-a0);return c0.map((v,j)=>Math.round(v+(c1[j]-v)*f))}}return NASA[NASA.length-1][1]}
+const divCol=a=>`rgb(${divRGB(a).join(',')})`,divHex=a=>'#'+divRGB(a).map(v=>Math.round(v).toString(16).padStart(2,'0')).join('');
+const lift=(a,k)=>`rgb(${divRGB(a).map(v=>Math.round(v+(255-v)*k)).join(',')})`;
+// heatwave categories: steps from Roma's warm arm (validated light-to-dark)
+// cubehelix (Green 2011), Matplotlib's classic settings with a little more colour (hue 1.4)
+const CHX=["#000000", "#0c030c", "#14061b", "#190c2a", "#1a1339", "#181d46", "#152750", "#0f3457", "#0a4159", "#064e57", "#055b51", "#076648", "#0c703d", "#167832", "#257d27", "#37801e", "#4d8119", "#658018", "#7d7e1c", "#967a25", "#ad7733", "#c17446", "#d2725d", "#de7276", "#e67490", "#e978aa", "#e77fc2", "#e288d8", "#db94e9", "#d3a0f7", "#caaeff", "#c2bcff", "#bdc9ff", "#bbd6ff", "#bde1fc", "#c2eaf7", "#caf1f2", "#d6f6f0", "#e3faf1", "#f1fdf6", "#ffffff"];
+function chx(t){const n=CHX.length-1,x=Math.max(0,Math.min(1,t))*n,i=Math.min(n-1,Math.floor(x)),f=x-i,A=hx(CHX[i]),B=hx(CHX[i+1]);return'#'+A.map((v,k)=>Math.round(v+(B[k]-v)*f).toString(16).padStart(2,'0')).join('')}
+const CAT=['#f3f5f6','#c4aa4a','#a97223','#8f3c0c','#7e1700'];
+const CATN=['No heatwave','Moderate','Strong','Severe','Extreme'];
+const pillInk=c=>c>=2?'#fff':'#0b2233';
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=(v,d=1)=>v==null||isNaN(v)?'–':(+v).toFixed(d);
+const sgn=(a,d=1)=>a==null||isNaN(a)?'–':(a<0?'−':'+')+Math.abs(a).toFixed(d);
+const parseD=s=>{const[y,m,d]=s.split('-').map(Number);return Date.UTC(y,m-1,d||1)};
+const fD=(t,o)=>new Date(t).toLocaleDateString('en-US',Object.assign({month:'short',day:'numeric',year:'numeric',timeZone:'UTC'},o||{}));
+function doy366(t){const d=new Date(t),y=d.getUTCFullYear();let k=Math.round((t-Date.UTC(y,0,1))/DAY)+1;if(!((y%4==0&&y%100!=0)||y%400==0)&&d.getUTCMonth()>1)k++;return k}
+const proj=(lat,lon)=>[(lon+121.3)*0.8263441*465.44216,(35.15-lat)*465.44216];
+
+let D=null,S={},ORDER=[],sel='channel',range='all';
+const tip=$('#tip');
+function showTip(html,x,y){tip.innerHTML=html;tip.hidden=false;const w=tip.offsetWidth,h=tip.offsetHeight;let L=x+16,T=y+16;if(L+w>innerWidth-8)L=x-w-16;if(T+h>innerHeight-8)T=y-h-16;tip.style.left=Math.max(8,L)+'px';tip.style.top=Math.max(8,T)+'px'}
+const hideTip=()=>{tip.hidden=true};
+const tipRow=(v,l,c)=>`<div><b style="font-size:15px">${v}</b> <span style="color:#a9b6c0">${c?`<span class="lk" style="background:${c};width:12px"></span>`:''}${l}</span></div>`;
+const nameOf=id=>id==='channel'?'Santa Barbara Channel (SBC)':S[id].name;
+const shortOf=id=>id==='channel'?'SBC':S[id].short;
+
+/* ---------- load ---------- */
+async function load(){
+  const msg=$('#loadmsg');
+  try{
+    const r=await fetch('data/channel.json?v='+Math.floor(Date.now()/9e5),{cache:'no-cache'});
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    let txt='';
+    if(r.body&&r.body.getReader){const rd=r.body.getReader(),dec=new TextDecoder();let n=0;for(;;){const{done,value}=await rd.read();if(done)break;n+=value.length;txt+=dec.decode(value,{stream:true});msg.textContent=`Loading buoy data… ${Math.round(n/1024)} KB`}txt+=dec.decode()}
+    else txt=await r.text();
+    D=JSON.parse(txt);
+  }catch(e){msg.textContent='Could not load data/channel.json ('+e.message+'). Serve this folder over http to view it.';return}
+  msg.hidden=true;index();
+  const h=location.hash.replace('#','');
+  if(h.startsWith('buoy-')&&S[h.slice(5)])sel=h.slice(5);
+  buildChips();renderAll();
+}
+function index(){S={};D.stations.forEach(s=>S[s.id]=s);ORDER=D.stations.map(s=>s.id)}
+function renderAll(){kpis();chips();mapRender();nowTable();spPrep();ycDraw();bcDraw();evTable();spTable()}
+function select(id){if(id===sel)return;sel=id;history.replaceState(null,'',id==='channel'?location.pathname+location.search:'#buoy-'+id);chips();mapRender();nowTable();spPrep();ycDraw();bcDraw();evTable();spTable()}
+addEventListener('hashchange',()=>{const h=location.hash.replace('#','');const id=h.startsWith('buoy-')&&S[h.slice(5)]?h.slice(5):'channel';if(D&&id!==sel){sel='';select(id)}});
+
+/* ---------- headline, today's figures ---------- */
+function kpis(){
+  const live=D.stations.filter(s=>s.status==='live'&&s.latest);
+  const ch=live.filter(s=>s.group==='channel'),pool=ch.length?ch:live;
+  const anom=pool.reduce((t,s)=>t+s.latest.anom,0)/pool.length,sst=pool.reduce((t,s)=>t+s.latest.sst,0)/pool.length;
+  const inEv=live.filter(s=>s.now.event),catNow=Math.max(0,...live.map(s=>s.now.cat));
+  const chEv=inEv.filter(s=>s.group==='channel'),longest=(chEv.length?chEv:inEv).slice().sort((a,b)=>b.now.event.days-a.now.event.days)[0];
+  const rec=new Set(),cut=parseD(D.through)-29*DAY;live.forEach(s=>s.records.dates.forEach(d=>{if(parseD(d)>=cut)rec.add(d)}));
+  const hw=inEv.length>=Math.ceil(live.length/2);
+  // record check: the SBC's peak monthly anomaly in the last 12 months against every earlier month on record
+  const cm=D.channel.monthly,[cy0,cm0]=cm.start.split('-').map(Number),nM=cm.anom.length;let rec12=-1e9,ri=-1,prev=-1e9,pi=-1;
+  cm.anom.forEach((v,i)=>{if(v==null)return;if(i>=nM-12){if(v>rec12){rec12=v;ri=i}}else if(v>prev){prev=v;pi=i}});
+  const mLab=i=>`${MON[(cm0-1+i)%12]} ${cy0+Math.floor((cm0-1+i)/12)}`,record=ri>=0&&pi>=0&&rec12>prev;
+  $('#kyears').textContent=`${Math.min(...D.stations.map(s=>+s.daily.start.slice(0,4)))}–${D.through.slice(0,4)}`;
+  $('#headline').textContent=record&&hw?"Off the charts: the Santa Barbara Channel’s most extreme marine heatwave on record"
+    :record?`The Santa Barbara Channel’s record marine heatwave is easing: water is ${sgn(anom)} °C from normal`
+    :hw?`The Santa Barbara Channel is in a marine heatwave, ${sgn(anom)} °C above normal`:`No Channel-wide marine heatwave right now: water is ${sgn(anom)} °C from normal`;
+  $('#dek').textContent=record?`The SBC buoys are ${sgn(anom)} °C ${anom>=0?'above':'below'} normal today. Monthly anomalies peaked at ${sgn(rec12)} °C in ${mLab(ri)}, beyond the previous record of ${sgn(prev)} °C in ${mLab(pi)}. Each buoy is measured against its own 1991\u20132020 normal; press play to watch the years go by.`
+    :'Sea surface temperature at the NOAA buoys, each measured against its own normal and traced around the year, one loop per year. Press play to watch the years go by.';
+  // each finding: a simple icon, and its number filled with a colour from the page's own scales
+  const IC={therm:'<path d="M10 4.5a2 2 0 0 1 4 0v10a4 4 0 1 1-4 0z"/><path d="M12 9v8"/>',wave:'<path d="M2.5 9c2-2.2 4-2.2 6.3 0s4.4 2.2 6.4 0 4.3-2.2 6.3 0"/><path d="M2.5 15c2-2.2 4-2.2 6.3 0s4.4 2.2 6.4 0 4.3-2.2 6.3 0"/>',
+    clock:'<circle cx="12" cy="12" r="8.6"/><path d="M12 7.2V12l3.2 2.1"/>',rec:'<path d="M3.5 18.5l5.2-5.4 3.8 3.1 7.5-8.7"/><path d="M14.8 7.5h5.2v5.2"/>'};
+  const icon=k=>`<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]}</svg>`;
+  const lc=longest?longest.now.cat||1:0;
+  const k=[
+    ['therm',divHex(anom),`${sgn(anom)} °C`,`${anom>=0?'above':'below'} normal at the ${pool===ch?'Channel ':''}buoys: <i style="white-space:nowrap">${num(sst)} °C</i> against <i style="white-space:nowrap">${num(sst-anom)} °C</i>`],
+    ['wave',catNow?CAT[catNow]:'#f3f5f6',`${inEv.length} of ${live.length}`,`live buoys in a marine heatwave${catNow?`, up to <i>${CATN[catNow]}</i> today`:''}`],
+    longest?['clock',CAT[lc],`${longest.now.event.days} days`,`longest heatwave running${chEv.length?' in the SBC':''}, at <i>${esc(longest.name)}</i> since ${fD(parseD(longest.now.event.start),{year:undefined})}`]:['clock','#f3f5f6','0 days','no heatwave running'],
+    ['rec',rampCol(rec.size/30),`${rec.size} of 30`,`recent days that set a warm record for their date at one or more buoys`]];
+  $('#kpis').innerHTML=k.map(([ic,bg,b,t])=>`<div class="kpi"><div class="top">${icon(ic)}<b style="background:${bg};color:${inkOn(bg)}">${b}</b></div><span>${t}</span></div>`).join('');
+  const lt=live.map(s=>s.latest.time).sort().pop(),t=lt?new Date(lt.replace('Z',':00Z')):null,gen=new Date(D.generated.replace('Z',':00Z'));
+  const f=d=>d.toLocaleString('en-US',{timeZone:TZ,month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'});
+  $('#meta').textContent=`Latest reading ${t?f(t):'–'} · data rebuilt ${f(gen)} · daily series through ${fD(parseD(D.through))}. Normal = each buoy's ${D.config.baseline.join('–')} average where its record allows.`;
+  $('#nowmeta').textContent=`Latest reading ${t?f(t):'–'}.`;
+  $('#basetext').textContent=D.config.baseline.join('–');
+  const cv=[];D.stations.forEach(s=>{const b=[];if(s.status==='retired')b.push(`stopped reporting ${fD(parseD(s.last_day))}`);else if(s.status==='quiet')b.push(`silent since ${fD(parseD(s.last_day))}`);if(s.baseline.short)b.push(`short normal, ${s.baseline.years.join('–')}`);if(b.length)cv.push(`${s.name} (${s.id}): ${b.join('; ')}.`)});
+  $('#caveats').textContent='Buoys are single points on the map, and the Santa Barbara Channel’s localized upwelling patterns and mesoscale oceanographic features may result in widely different readings spatially. This is especially poignant in Eastern vs. Western SBC gradients. '+cv.join(' ');
+}
+
+/* ---------- filter chips ---------- */
+function buildChips(){
+  const ck='<svg class="ck" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 4.8"/></svg>';
+  const chip=id=>{const s=S[id];return `<button type="button" class="chip${s&&s.status==='retired'?' retired':''}" data-id="${id}" aria-pressed="false" title="${id==='channel'?'Mean of the Channel buoys, each against its own normal':`${esc(s.name)} · ${s.id}${s.status!=='live'?' · '+s.status:''}`}">${ck}<span class="dot"></span>${id==='channel'?'Channel average':esc(shortOf(id))}</button>`};
+  const inCh=ORDER.filter(id=>D.channel.ids.includes(id)),out=ORDER.filter(id=>!D.channel.ids.includes(id));
+  const grp=(l,ids)=>`<div class="cg"><span class="cgl">${l}</span><div class="cgb">${ids.map(chip).join('')}</div></div>`;
+  $('#chips').innerHTML=grp('Whole channel',['channel'])+grp('Buoys in the channel',inCh)+grp('Nearby buoys',out);
+  $$('#chips .chip').forEach(b=>b.addEventListener('click',()=>select(b.dataset.id)));
+}
+$$('[data-range]').forEach(b=>b.addEventListener('click',()=>{range=b.dataset.range;$$('[data-range]').forEach(x=>x.setAttribute('aria-pressed',x===b));if(D){spPrep();bcDraw();spTable()}}));
+function chips(){const bs=$$('#chips .chip').filter(b=>b.dataset.id!=='channel'),live=D.channel.ids.map(i=>S[i]).filter(s=>s.latest&&s.status==='live'),chA=live.map(s=>s.latest.anom);
+  $$('#chips .chip').forEach(b=>{const id=b.dataset.id,k=bs.indexOf(b),s=S[id];b.setAttribute('aria-pressed',id===sel);
+    const a=id==='channel'?(chA.length?chA.reduce((p,q)=>p+q,0)/chA.length:null):(s.latest&&s.status!=='retired'?s.latest.anom:null);
+    const bg=id==='channel'?'#ffefd5':chx(.3+.63*k/Math.max(1,bs.length-1));
+    b.style.background=bg;b.style.borderColor=bg;b.style.color=inkOn(bg);
+    b.querySelector('.dot').style.background=a==null?'#3a4650':divCol(a)});
+  const s=S[sel],dt=a=>a==null?'':`, ${sgn(a)} °C from normal today`;
+  $('#showing').textContent=sel==='channel'
+    ?`Showing the Channel average: the mean of the Channel buoys, each against its own normal (now ${live.map(s=>s.short).join(', ')}; Goleta Pt and Anacapa while they ran)${dt(chA.length?chA.reduce((p,q)=>p+q,0)/chA.length:null)}. Each dot is that buoy's departure from normal today.`
+    :`Showing ${s.name}, buoy ${s.id}${s.status==='retired'?' (stopped reporting '+fD(parseD(s.last_day))+')':s.status!=='live'?' (silent since '+fD(parseD(s.last_day))+')':dt(s.latest?s.latest.anom:null)}. Each dot is that buoy's departure from normal today.`;
+}
+
+/* ---------- map + now table ---------- */
+function mapRender(){
+  let h='';
+  ORDER.forEach(id=>{
+    const s=S[id],[x,y]=proj(s.lat,s.lon),L=s.status==='live'&&s.latest?s.latest:null,ev=L&&s.now.event;
+    const[dx,dy,an]=s.label||[18,10,'start'],on=id===sel;
+    h+=`<g class="by" data-id="${id}" tabindex="0" role="button" aria-label="${esc(s.name)}${L?`, ${num(L.sst)} degrees, ${sgn(L.anom)} from normal`:', not reporting'}" style="cursor:pointer"><circle cx="${x}" cy="${y}" r="34" fill="transparent"/>`;
+    // dot: today's departure from normal (same colour bar as the spiral); red ring: in a marine heatwave now; hollow grey: silent or retired; white ring: selected
+    if(on)h+=`<circle cx="${x}" cy="${y}" r="30" fill="none" stroke="#fff" stroke-width="2.5"/>`;
+    if(ev)h+=`<circle cx="${x}" cy="${y}" r="21" fill="none" stroke="#e5383b" stroke-width="5"/>`;
+    h+=L?`<circle cx="${x}" cy="${y}" r="13" fill="${divCol(L.anom)}" stroke="#000" stroke-width="2"/>`:`<circle cx="${x}" cy="${y}" r="11" fill="#000" stroke="#8a96a0" stroke-width="3"/>`;
+    // label: name, then the latest temperature on a second line (positions come from pipeline/stations.json, placed clear of land and markers)
+    h+=`<text x="${x+dx}" y="${y+dy}" text-anchor="${an}" font-size="28" font-weight="${on?700:600}" fill="${L?'#fff':'#9aa5ae'}">${esc(s.short)}${L?`<tspan x="${x+dx}" dy="1.05em" font-size="24" font-weight="400" fill="#c9d3da">${num(L.sst)} °C</tspan>`:''}</text></g>`;
+  });
+  $('#buoys').innerHTML=h;
+  $$('#buoys .by').forEach(e=>{const id=e.dataset.id;e.addEventListener('click',()=>select(id));e.addEventListener('keydown',ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();select(id)}});
+    e.addEventListener('pointermove',ev=>{const s=S[id],L=s.latest;showTip(`<div style="font-weight:600">${esc(s.name)} · ${s.id}</div>`+(L&&s.status!=='retired'?tipRow(num(L.sst)+' °C','water, '+new Date(L.time.replace('Z',':00Z')).toLocaleString('en-US',{timeZone:TZ,month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))+tipRow(sgn(L.anom)+' °C','vs normal of '+num(L.clim)+' °C')+tipRow(s.now.event?CATN[Math.max(1,s.now.cat)]:'None','heatwave'+(s.now.event?`, day ${s.now.event.days}`:'')):`<div style="color:#a9b6c0">Last report ${fD(parseD(s.last_day))}</div>`)+`<div style="color:#a9b6c0;margin-top:4px">${esc(s.where)} · ${esc(s.operator)}</div>`,ev.clientX,ev.clientY)});
+    e.addEventListener('pointerleave',hideTip)});
+}
+function nowTable(){
+  $('#nowtable tbody').innerHTML=ORDER.map(id=>{const s=S[id],L=s.status!=='retired'&&s.latest,c=s.now.event&&L?Math.max(1,s.now.cat):0;
+    return `<tr data-id="${id}" style="cursor:pointer${id===sel?';background:#151b20;font-weight:600':''}"><td><span class="full">${esc(s.name)} </span><span class="short">${esc(s.short)} </span><span class="id" style="color:var(--ink3);font-weight:400">${s.id}</span></td><td>${L?num(L.sst)+'<span class="full"> </span>°<span class="full">C</span>':'–'}</td><td>${L?sgn(L.anom)+'<span class="full"> </span>°<span class="full">C</span>':s.status==='retired'?'retired '+s.last_day.slice(0,4):'silent'}</td><td>${c?`<span class="pill" style="background:${CAT[c]};color:${pillInk(c)}">${CATN[c]}</span> ${s.now.event.days} d`:L?'None':'–'}</td></tr>`}).join('');
+  $$('#nowtable tbody tr').forEach(r=>r.addEventListener('click',()=>select(r.dataset.id)));
+}
+
+/* ---------- spiral + column ---------- */
+const SP={views:[{cv:$('#spTop'),side:false}],head:0,playing:false,last:0,raf:0,hov:-1,speed:24};
+SP.views.forEach(v=>{v.ctx=v.cv.getContext('2d');v.pts=[]});
+const AMIN=-3,AMAX=7;
+
+{const st=[];for(let a=CMIN;a<=CMAX;a+=.5)st.push(`${divCol(a)} ${((a-CMIN)/(CMAX-CMIN)*100).toFixed(1)}%`);$('#rampbar').style.background=`linear-gradient(90deg,${st.join(',')})`;
+ $('#ramptk').innerHTML=[-3,-1,0,1,3,5,7].map(a=>`<span style="left:${(a-CMIN)/(CMAX-CMIN)*100}%">${a>0?'+':a<0?'−':''}${Math.abs(a)}</span>`).join('');}
+function spSeries(){
+  if(sel==='channel'){const m=D.channel.monthly;return{start:m.start,a:m.anom,mhw:m.mhw,cat:m.cat,n:m.n}}
+  const m=S[sel].monthly;return{start:m.start,a:m.anom,mhw:m.mhw,cat:m.cat,sst:m.sst};
+}
+function spPrep(){
+  if(!D)return;const s=spSeries(),[y0,m0]=s.start.split('-').map(Number);
+  Object.assign(SP,{s,y0,m0:m0-1});SP.tr=traceOf(s.a);SP.amax=Math.max(3,Math.ceil(Math.max(...SP.tr.filter(v=>v!=null))*2)/2+.25);
+  let first=s.a.findIndex(v=>v!=null),last=s.a.length-1;while(last>0&&s.a[last]==null)last--;
+  if(range==='2014')first=Math.max(first,(2014-y0)*12-(m0-1));
+  SP.iStart=first;SP.iEnd=last;SP.env=envOf();SP.head=last;SP.playing=false;setPlay();
+  const sc=$('#scrub');sc.min=first;sc.max=last;sc.value=last;
+  $('#sp-title').textContent=sel==='channel'?'Heat Trace Plot: sea surface temperature (SST) in the Santa Barbara Channel (SBC), year by year':`Heat Trace Plot: sea surface temperature (SST) at ${nameOf(sel)}, year by year`;
+  $('#sp-sub').textContent=(sel==='channel'?`The mean anomaly of the SBC buoys (${D.channel.ids.join(', ')}), each against its own normal. `:`Buoy ${sel}, against its ${S[sel].baseline.years.join('–')} normal. `)+'Each loop is one year, January at the top and running clockwise; farther out is warmer. The line traces a 3-month running mean, so single noisy months do not fray it; hover or open the table for each month\u2019s value.';
+  kick();
+}
+const mIdx=i=>[SP.y0+Math.floor((SP.m0+i)/12),(SP.m0+i)%12];
+const FL=(n,w)=>`${w||400} ${n}px 'IBM Plex Sans',system-ui,sans-serif`;
+const SMOOTH=3; // months in the running mean that is traced; 1 draws the raw monthly values
+function geom(v){
+  const b=v.cv.getBoundingClientRect(),dpr=Math.min(2,devicePixelRatio||1),W=Math.round(b.width),H=Math.round(b.height);
+  if(!W||!H)return null;
+  if(v.cv.width!==W*dpr||v.cv.height!==H*dpr){v.cv.width=W*dpr;v.cv.height=H*dpr}
+  const fs=Math.round(Math.max(12,Math.min(24,Math.min(W,H)*.034)));
+  return{W,H,dpr,cx:W/2,cy:H/2,fs};
+}
+// the outline: a soft hull around everything the trace draws in this range, as a fraction of R, one value per degree.
+// It never dips inside the +2 °C ring, so both reference rings stay within it.
+const EN=360,uOf=a=>Math.max(.05,Math.min(1,.4+.6/SP.amax*a));
+function envOf(){
+  const A=SP.tr,e=new Array(EN).fill(0),put=(t,a)=>{const b=((Math.round(((SP.m0+t)/12%1)*EN)%EN)+EN)%EN;e[b]=Math.max(e[b],uOf(a))};
+  for(let i=SP.iStart;i<=SP.iEnd;i++){if(A[i]==null)continue;put(i,A[i]);const a0=A[i],a1=A[i+1];if(i+1>SP.iEnd||a1==null)continue;
+    const am=i-1>=SP.iStart&&A[i-1]!=null?A[i-1]:a0,ap=i+2<=SP.iEnd&&A[i+2]!=null?A[i+2]:a1;for(let q=1;q<24;q++)put(i+q/24,cr(am,a0,a1,ap,q/24))}
+  const fl=uOf(2)+.03,ring=(a,w,f)=>a.map((_,i)=>f(j=>a[(i+j+EN)%EN],w));
+  const dil=(a,w)=>ring(a,w,(g,w)=>{let m=0;for(let j=-w;j<=w;j++)m=Math.max(m,g(j));return m});
+  const blur=(a,w)=>ring(a,w,(g,w)=>{let s=0;for(let j=-w;j<=w;j++)s+=g(j);return s/(2*w+1)});
+  const raw=dil(e.map(v=>Math.max(v,fl)),5);let o=raw;
+  for(let r=0;r<10;r++)o=blur(o.map((v,i)=>Math.max(v,raw[i])),9); // pull up to the data, then smooth, a few times over
+  return blur(blur(o.map((v,i)=>Math.max(v,raw[i])),5),5);
+}
+// the largest spiral whose outline and month names fit the canvas, centred on their bounding box
+function fitSpiral(g){
+  const E=SP.env,lab=k=>{let m=0;for(let j=-9;j<=9;j++)m=Math.max(m,E[(k*30+j+EN)%EN]);return m};
+  const box=R=>{const lw=Math.max(1.4,R/130),gap=6+lw*3,rw=Math.max(1.5,R/170);let x0=0,x1=0,y0=0,y1=0;
+    const add=(x,y)=>{x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)};
+    for(let i=0;i<EN;i++){const th=i/EN*TAU,r=E[i]*R+gap+rw;add(r*Math.sin(th),-r*Math.cos(th))}
+    const lr=[];for(let k=0;k<12;k++){const th=k/12*TAU,r=lab(k)*R+gap+8+g.fs*.5,hw=g.fs*1.1,hh=g.fs*.55;lr.push(r);
+      for(const[a,b]of[[-hw,-hh],[hw,-hh],[-hw,hh],[hw,hh]])add((r+b)*Math.sin(th)+a*Math.cos(th),-(r+b)*Math.cos(th)+a*Math.sin(th))}
+    return{x0,x1,y0,y1,gap,lr}};
+  let lo=10,hi=2*Math.min(g.W,g.H);
+  for(let n=0;n<30;n++){const m=(lo+hi)/2,b=box(m);if(b.x1-b.x0<=g.W-8&&b.y1-b.y0<=g.H-8)lo=m;else hi=m}
+  const b=box(lo);Object.assign(g,{R:lo,gap:b.gap,lr:b.lr,cx:g.W/2-(b.x0+b.x1)/2,cy:g.H/2-(b.y0+b.y1)/2});
+}
+// the traced series: centred running mean over SMOOTH months (fewer at the ends), gaps of up to 2 months bridged
+function traceOf(A){
+  const n=A.length,out=new Array(n).fill(null),h=(SMOOTH-1)/2;
+  for(let i=0;i<n;i++){if(A[i]==null)continue;let s=0,k=0;for(let j=Math.max(0,i-Math.floor(h));j<=Math.min(n-1,i+Math.ceil(h));j++)if(A[j]!=null){s+=A[j];k++}out[i]=s/k}
+  for(let i=0;i<n;i++){if(out[i]!=null)continue;let a=i-1,b=i;while(b<n&&out[b]==null)b++;if(a>=0&&out[a]!=null&&b<n&&b-a-1<=2){for(let k=a+1;k<b;k++)out[k]=out[a]+(out[b]-out[a])*(k-a)/(b-a)}i=b}
+  return out;
+}
+const cr=(p0,p1,p2,p3,t)=>.5*(2*p1+(-p0+p2)*t+(2*p0-5*p1+4*p2-p3)*t*t+(-p0+3*p1-3*p2+p3)*t*t*t);
+function drawView(v){
+  const g=geom(v);if(!g||!SP.env)return;fitSpiral(g);v.g=g;const x=v.ctx,s=SP.s,A=SP.tr||s.a;
+  x.setTransform(g.dpr,0,0,g.dpr,0,0);x.clearRect(0,0,g.W,g.H);
+  // radius: 0 °C at 40% of R; the series' warmest traced value (at least +3 °C) would reach R
+  const rad=a=>g.R*uOf(a);
+  const P=(u,a)=>{const th=(SP.m0+u)/12*TAU,r=rad(a);return[g.cx+r*Math.sin(th),g.cy-r*Math.cos(th)]};
+  const head=SP.head,hi=Math.floor(head),hf=head-hi;
+  const ringW=Math.max(1.5,g.R/170);
+  x.textBaseline='middle';
+  // reference circles first, so the trace lies over them: 0 °C and +2 °C
+  x.strokeStyle='#fff';x.lineWidth=ringW;
+  [rad(0),rad(2)].forEach(r=>{x.beginPath();x.arc(g.cx,g.cy,r,0,TAU);x.stroke()});
+  // the outline follows the spiral's own shape instead of a full circle
+  x.beginPath();for(let i=0;i<=EN;i++){const th=i/EN*TAU,r=SP.env[i%EN]*g.R+g.gap;x[i?'lineTo':'moveTo'](g.cx+r*Math.sin(th),g.cy-r*Math.cos(th))}x.closePath();x.stroke();
+  // month names just outside the outline, read upright all the way round
+  x.font=FL(g.fs);x.fillStyle='#fff';x.textAlign='center';
+  MON.forEach((m,k)=>{const th=k/12*TAU,rm=g.lr[k],flip=th>Math.PI/2&&th<Math.PI*1.5;x.save();x.translate(g.cx+rm*Math.sin(th),g.cy-rm*Math.cos(th));x.rotate(flip?th+Math.PI:th);x.fillText(m.toUpperCase(),0,0);x.restore()});
+  // the trace, oldest first: one smooth line through the running-mean values, white at normal, red warmer, blue colder
+  const SUB=8,lw=Math.max(1.4,g.R/130); // NASA SVS 5190's proportion: ~3 px lines on a ~392 px spiral radius
+  x.lineJoin='round';x.lineCap='round';x.lineWidth=lw;
+  const lastI=hf>0&&hi+1<=SP.iEnd?hi+1:hi;
+  for(let i=SP.iStart+1;i<=lastI;i++){const a0=A[i-1],a1=A[i];if(a0==null||a1==null)continue;
+    const t1=i<=hi?1:hf,am=i-2>=SP.iStart&&A[i-2]!=null?A[i-2]:a0,ap=i+1<=SP.iEnd&&A[i+1]!=null?A[i+1]:a1,f=t=>cr(am,a0,a1,ap,t);
+    let[px,py]=P(i-1,a0);for(let k=1;k<=SUB;k++){const t=k/SUB*t1,[qx,qy]=P(i-1+t,f(t));x.beginPath();x.moveTo(px,py);x.lineTo(qx,qy);x.strokeStyle=divCol(f((k-.5)/SUB*t1));x.stroke();px=qx;py=qy}}
+  v.pts=[];for(let i=SP.iStart;i<=hi;i++)if(A[i]!=null){const[px,py]=P(i,A[i]);v.pts.push([px,py,i])}
+  if(SP.hov>=0){const q=v.pts.find(p=>p[2]===SP.hov);if(q){x.beginPath();x.arc(q[0],q[1],6,0,TAU);x.lineWidth=2;x.strokeStyle='#fff';x.stroke()}}
+  // ring labels on top, on a slate tag
+  x.font=FL(Math.round(g.fs*.72),700);x.textAlign='left';
+  [[0,'0°'],[2,'+2°']].forEach(([a,l])=>{const w=x.measureText(l).width,lx=g.cx+rad(a)-w/2;x.fillStyle='rgba(0,0,0,.85)';x.fillRect(lx-3,g.cy-g.fs*.45,w+6,g.fs*.9);x.fillStyle='#fff';x.fillText(l,lx,g.cy)});
+  // the year, centred
+  const[hy]=mIdx(hi);x.font=FL(Math.round(g.fs*1.45),700);x.fillStyle='#fff';x.textAlign='center';x.fillText(hy,g.cx,g.cy);
+}
+function spDraw(){if(D)SP.views.forEach(drawView)}
+function frame(t){
+  let need=false;
+  if(SP.playing){const dt=Math.min(.05,(t-(SP.last||t))/1000);SP.head=Math.min(SP.iEnd,SP.head+dt*SP.speed);$('#scrub').value=SP.head;if(SP.head>=SP.iEnd){SP.playing=false;setPlay()}need=true}
+  SP.last=t;spDraw();setWhen();
+  SP.raf=need?requestAnimationFrame(frame):0;if(!need)SP.last=0;
+}
+function kick(){if(!SP.raf)SP.raf=requestAnimationFrame(frame)}
+function setWhen(){if(!SP.s)return;const[y,m]=mIdx(Math.floor(SP.head));$('#when').textContent=`${MON[m]} ${y}`}
+function setPlay(){const b=$('#play');b.textContent=SP.playing?'Pause':'Play';b.setAttribute('aria-label',SP.playing?'Pause':'Play the years')}
+$('#play').addEventListener('click',()=>{if(!D)return;if(SP.playing)SP.playing=false;else{if(SP.head>=SP.iEnd)SP.head=SP.iStart;SP.playing=true}setPlay();kick()});
+$('#scrub').addEventListener('input',e=>{SP.head=+e.target.value;SP.playing=false;setPlay();kick()});
+SP.views.forEach(v=>{
+  v.cv.addEventListener('pointermove',e=>{if(!v.g)return;const r=v.cv.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;let best=-1,bd=256;
+    v.pts.forEach(p=>{const d=(p[0]-mx)**2+(p[1]-my)**2;if(d<bd){bd=d;best=p[2]}});
+    if(best!==SP.hov){SP.hov=best;kick()}
+    if(best<0){hideTip();return}
+    const s=SP.s,[y,m]=mIdx(best);
+    showTip(`<div style="font-weight:600">${MON[m]} ${y} · ${esc(nameOf(sel))}</div>`+tipRow(sgn(s.a[best],2)+' °C','vs normal')+(s.sst?tipRow(num(s.sst[best],1)+' °C','mean water temperature'):tipRow(s.n[best],'buoys averaged'))+tipRow(s.mhw[best]?`${s.mhw[best]} days`:'0 days','in a heatwave'+(s.cat[best]>0?`, peak ${CATN[s.cat[best]]}`:'')),e.clientX,e.clientY)});
+  v.cv.addEventListener('pointerleave',()=>{SP.hov=-1;hideTip();kick()});
+  new ResizeObserver(()=>kick()).observe(v.cv);
+});
+function spTable(){
+  if(!D)return;const s=spSeries(),[y0,m0]=s.start.split('-').map(Number),rows={};
+  s.a.forEach((v,i)=>{const y=y0+Math.floor((m0-1+i)/12),m=(m0-1+i)%12;if(range==='2014'&&y<2014)return;(rows[y]=rows[y]||Array(12).fill(null))[m]=v});
+  $('#sptable').innerHTML=`<table><thead><tr><th>Year</th>${MON.map(m=>`<th>${m}</th>`).join('')}</tr></thead><tbody>${Object.keys(rows).sort((a,b)=>b-a).map(y=>`<tr><td>${y}</td>${rows[y].map(v=>`<td>${v==null?'':sgn(v)}</td>`).join('')}</tr>`).join('')}</tbody></table><p class="small" style="color:#7b8892">°C above (+) or below (−) normal. Blank: fewer than ten good days.</p>`;
+}
+
+/* ---------- 12-month chart ---------- */
+function ycData(){
+  if(sel==='channel'){const d=D.channel.daily,n=d.anom10.length,k=Math.max(0,n-365),t0=parseD(d.start),out=[];for(let i=k;i<n;i++)out.push({t:t0+i*DAY,v:d.anom10[i]==null?null:d.anom10[i]/10,c:d.cat[i]==='.'?-1:+d.cat[i]});return{mode:'anom',pts:out}}
+  const s=S[sel],r=s.recent,n=r.sst.length,k=Math.max(0,n-365),t0=parseD(r.start),d0=parseD(s.daily.start),out=[];
+  for(let i=k;i<n;i++){const t=t0+i*DAY,q=doy366(t)-1,j=Math.round((t-d0)/DAY),ch=s.daily.cat[j],w=r.sst[i],m=s.clim.mean[q],p=s.clim.p90[q];
+    out.push({t,w,m,p,v:w==null?null:w-m,th:p-m,c:ch==null||ch==='.'?-1:+ch})}
+  return{mode:'sst',pts:out};
+}
+// one thin bar per day: heatwave days in their category colour, other days grey above normal and blue below; no grid
+const ABOVE='#58646d',BELOW='#8fb3c8',THR='#f3f5f6',AXIS='#6e7982';
+function ycDraw(){
+  if(!D)return;const svg=$('#yc'),W=svg.clientWidth,H=svg.clientHeight;if(!W)return;
+  const{mode,pts}=ycData(),narrow=W<520,ML=narrow?30:40,MR=narrow?8:118,MT=12,MB=26,iw=W-ML-MR,ih=H-MT-MB;
+  const vals=pts.flatMap(p=>[p.v,p.th,0]).filter(v=>v!=null);
+  const lo=Math.min(-1,Math.floor(Math.min(...vals))),hi=Math.ceil(Math.max(...vals)+.3);
+  const t0=pts[0].t,t1=pts[pts.length-1].t,slot=iw/pts.length,X=t=>ML+((t-t0)/DAY+.5)*slot,Y=v=>MT+(hi-v)/(hi-lo)*ih;
+  const bw=slot>=2.4?slot-1:Math.max(.8,slot*.82),y0=Y(0);let h='';
+  // y labels only, no lines behind the bars
+  const step=hi-lo>10?4:2;for(let v=Math.ceil(lo/step)*step;v<=hi;v+=step)h+=`<text x="${ML-8}" y="${Y(v)+4}" text-anchor="end" font-size="13" fill="${AXIS}">${v>0?'+':v<0?'−':''}${Math.abs(v)}°</text>`;
+  const d=new Date(t0);for(let k=0;k<13;k++){const t=Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+k+1,1);if(t>t1)break;const m=new Date(t).getUTCMonth();if(narrow&&m%2)continue;h+=`<text x="${X(t)-slot/2}" y="${H-6}" text-anchor="middle" font-size="13" fill="${AXIS}">${m===0?new Date(t).getUTCFullYear():MON[m]}</text>`}
+  pts.forEach(p=>{if(p.v==null)return;const y=Y(p.v),top=Math.min(y,y0),ht=Math.max(.6,Math.abs(y-y0));
+    h+=`<rect x="${(X(p.t)-bw/2).toFixed(2)}" y="${top.toFixed(2)}" width="${bw.toFixed(2)}" height="${ht.toFixed(2)}" fill="${p.c>0?CAT[p.c]:p.v<0?BELOW:ABOVE}"/>`});
+  h+=`<line x1="${ML}" x2="${ML+iw}" y1="${y0}" y2="${y0}" stroke="${THR}" stroke-width="1"/>`;
+  if(mode==='sst'){let ds='',on=false;pts.forEach(p=>{if(p.th==null){on=false;return}ds+=(on?'L':'M')+X(p.t).toFixed(1)+','+Y(p.th).toFixed(1);on=true});h+=`<path d="${ds}" fill="none" stroke="${THR}" stroke-width="1.2" stroke-dasharray="4 3"/>`}
+  if(!narrow){const lab=[];let L=null;for(let i=pts.length-1;i>=0;i--)if(pts[i].v!=null){L=pts[i];break}
+    if(L)lab.push({y:Y(L.v),txt:`${sgn(L.v)} °C`,sub:fD(L.t,{year:undefined}),b:1});
+    lab.push({y:y0,txt:'Normal'});if(mode==='sst'){const q=pts[pts.length-1];lab.push({y:Y(q.th),txt:'Heatwave threshold'})}
+    lab.sort((a,b)=>a.y-b.y);for(let i=1;i<lab.length;i++)if(lab[i].y-lab[i-1].y<(lab[i-1].sub?34:18))lab[i].y=lab[i-1].y+(lab[i-1].sub?34:18);
+    lab.forEach(l=>{h+=`<text x="${ML+iw+10}" y="${l.y+4}" font-size="${l.b?16:13}" font-weight="${l.b?700:500}" fill="${l.b?'#f3f5f6':AXIS}">${l.txt}</text>`+(l.sub?`<text x="${ML+iw+10}" y="${l.y+20}" font-size="13" fill="${AXIS}">${l.sub}</text>`:'')})}
+  h+=`<line id="ych" y1="${MT}" y2="${MT+ih}" stroke="#fff" stroke-width="1" opacity="0"/><rect id="ychit" x="${ML}" y="${MT}" width="${iw}" height="${ih}" fill="transparent"/>`;
+  svg.innerHTML=h;
+  const last=pts[pts.length-1].t;
+  $('#yc-title').textContent=sel==='channel'?'The last 12 months across the SBC, day by day':`${nameOf(sel)}: the last 12 months, day by day`;
+  $('#yc-sub').textContent=mode==='sst'?`One bar per day to ${fD(last)}: the daily mean water temperature at buoy ${sel} above or below its normal for that date. The dashed line is the 90th-percentile heatwave threshold; days in a marine heatwave are coloured by category.`:`One bar per day to ${fD(last)}: the mean of the SBC buoys' daily anomalies, each against its own normal. Days when at least one SBC buoy was in a marine heatwave are coloured by the strongest category among them.`;
+  $('#yclegend').innerHTML=`<span><span class="sw" style="background:${ABOVE}"></span>Above normal</span><span><span class="sw" style="background:${BELOW}"></span>Below normal</span>`+(mode==='sst'?`<span><span class="lk" style="border-top:1.5px dashed ${THR};height:0"></span>Heatwave threshold (90th percentile)</span>`:'')+[1,2,3,4].map(c=>`<span><span class="sw" style="background:${CAT[c]}"></span>${CATN[c]}</span>`).join('');
+  const ch=$('#ych');
+  $('#ychit').addEventListener('pointermove',e=>{const r=svg.getBoundingClientRect(),i=Math.max(0,Math.min(pts.length-1,Math.floor((e.clientX-r.left-ML)/slot))),p=pts[i];ch.setAttribute('x1',X(p.t));ch.setAttribute('x2',X(p.t));ch.setAttribute('opacity',.35);
+    showTip(`<div style="font-weight:600">${fD(p.t)}</div>`+(mode==='sst'?tipRow(num(p.w,1)+' °C','water')+tipRow(num(p.m,1)+' °C','normal')+tipRow(num(p.p,1)+' °C','threshold')+tipRow(p.v==null?'–':sgn(p.v)+' °C','vs normal'):tipRow(p.v==null?'–':sgn(p.v)+' °C','mean anomaly'))+tipRow(p.c>0?CATN[p.c]:p.c<0?'No data':'None','heatwave',p.c>0?CAT[p.c]:null),e.clientX,e.clientY)});
+  $('#ychit').addEventListener('pointerleave',()=>{ch.setAttribute('opacity',0);hideTip()});
+}
+new ResizeObserver(()=>ycDraw()).observe($('#yc'));
+
+/* ---------- barcode ---------- */
+// tiles: share of heatwave days and strongest category, per buoy and period
+const PER=[['1980–96','1980-01-01','1996-12-31'],['1997–98','1997-01-01','1998-12-31'],['1999–2013','1999-01-01','2013-12-31'],['2014–16','2014-01-01','2016-12-31'],['2017–25','2017-01-01','2025-12-31'],['2026','2026-01-01',null]];
+const RAMP=[[0,'#f3f5f6'],[.08,'#eadcae'],[.2,'#c4aa4a'],[.4,'#a97223'],[.6,'#8f3c0c'],[.8,'#7e1700'],[1,'#5c1000']],ROMAN=['–','I','II','III','IV'];
+const hx=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+function rampCol(p){p=Math.max(0,Math.min(1,p));let i=1;while(i<RAMP.length-1&&p>RAMP[i][0])i++;const[a0,c0]=RAMP[i-1],[a1,c1]=RAMP[i],f=(p-a0)/(a1-a0),A=hx(c0),B=hx(c1);return'#'+A.map((v,k)=>Math.round(v+(B[k]-v)*f).toString(16).padStart(2,'0')).join('')}
+const inkOn=h=>{const[r,g,b]=hx(h);return .2126*r+.7152*g+.0722*b>140?'#0a0d10':'#f3f5f6'};
+function perStats(d){const s0=parseD(d.start),end=parseD(D.through);return PER.map(([lab,a,b])=>{const t0=parseD(a),t1=Math.min(b?parseD(b):end,end),N=Math.round((t1-t0)/DAY)+1;let n=0,h=0,mx=0;
+  for(let t=t0;t<=t1;t+=DAY){const c=d.cat[Math.round((t-s0)/DAY)];if(c==null||c==='.')continue;n++;const k=+c;if(k>0){h++;if(k>mx)mx=k}}return{lab,n,h,mx,N,cov:n/N}})}
+function bcDraw(){
+  if(!D)return;const rows=[{id:'channel',label:'SBC (any)',d:D.channel.daily},...D.channel.ids.map(id=>({id,label:S[id].short,d:S[id].daily})),{sub:'Outside the channel'},...ORDER.filter(id=>!D.channel.ids.includes(id)).map(id=>({id,label:S[id].short,d:S[id].daily}))];
+  rows.forEach(r=>{if(r.d){r.st=perStats(r.d);const s=S[r.id];r.first=new Date(parseD(r.d.start)).getUTCFullYear();r.retired=s&&s.status==='retired'?new Date(parseD(s.last_day)).getUTCFullYear():null}});
+  const grid=(kind)=>{let h=`<div class="tg${kind==='cat'?' b':''}">`;
+    h+=`<div class="gt" style="grid-column:2/8">${kind==='cat'?'Strongest category':'Days in a heatwave (%)'}</div>`;
+    PER.forEach((p,j)=>h+=`<div class="ph" style="grid-column:${j+2}">${p[0]}${j===PER.length-1?' so far':''}</div>`);
+    rows.forEach((r,i)=>{const R=i+3;
+      if(r.sub){h+=`<div class="sub" style="grid-row:${R};grid-column:1">${r.sub}</div>`;return}
+      h+=`<button type="button" class="lab" style="grid-row:${R};grid-column:1" data-id="${r.id}" aria-pressed="${r.id===sel}">${esc(r.label)}</button>`;
+      let run=[];const flush=()=>{if(run.length>1){const j0=run[0],j1=run[run.length-1],lastP=parseD(PER[j1][1]);
+          const txt=r.retired&&j1===PER.length-1?`retired ${r.retired}`:j0===0&&r.first>+PER[j1][0].slice(0,4)-1?`starts ${r.first}`:'too few days';h+=`<div class="run" style="grid-row:${R};grid-column:${j0+2}/${j1+3}">${txt}</div>`}run=[]};
+      r.st.forEach((q,j)=>{if(q.cov<.5){h+=`<div class="tile na" style="grid-row:${R};grid-column:${j+2}" data-r="${i}" data-j="${j}"></div>`;run.push(j);return}flush();
+        const bg=kind==='cat'?CAT[q.mx]:rampCol(q.h/q.n),pc=q.h/q.n*100,txt=kind==='cat'?ROMAN[q.mx]:q.h===0?'0':pc<1?'<1':Math.round(pc);
+        h+=`<div class="tile" style="grid-row:${R};grid-column:${j+2};background:${bg};color:${inkOn(bg)}" data-r="${i}" data-j="${j}">${txt}</div>`});
+      flush()});
+    return h+'</div>'};
+  const box=$('#tiles');box.innerHTML=grid('pct')+grid('cat');
+  $$('#tiles .lab').forEach(b=>b.addEventListener('click',()=>select(b.dataset.id)));
+  $$('#tiles .tile').forEach(el=>{const r=rows[+el.dataset.r],q=r.st[+el.dataset.j],per=PER[+el.dataset.j][0]+(+el.dataset.j===PER.length-1?' so far':'');
+    if(!el.classList.contains('na'))el.addEventListener('click',()=>select(r.id));
+    el.addEventListener('pointermove',e=>showTip(`<div style="font-weight:600">${esc(r.id==='channel'?'SBC buoys':S[r.id].name)} · ${per}</div>`+(q.cov<.5?tipRow(Math.round(q.cov*100)+'%','of days have data'):tipRow(Math.round(q.h/q.n*100)+'%','of days in a heatwave')+tipRow(`${q.h} of ${q.n}`,'days with data')+tipRow(q.mx?CATN[q.mx]:'None','strongest',q.mx?CAT[q.mx]:null)),e.clientX,e.clientY));
+    el.addEventListener('pointerleave',hideTip)});
+  const g=`linear-gradient(90deg,${RAMP.map(([p,c])=>c+' '+p*100+'%').join(',')})`;
+  $('#tlegend').innerHTML=`<span><span class="bar" style="background:${g}"></span><span class="ticks"><span>0%</span><span>20</span><span>40</span><span>60</span><span>80</span><span>100%</span></span></span>`+
+    [1,2,3,4].map(c=>`<span><span class="sw" style="background:${CAT[c]};color:${inkOn(CAT[c])}">${ROMAN[c]}</span>${CATN[c]}</span>`).join('')+
+    `<span><span class="sw" style="background:#1c2227"></span>Data on fewer than half the days</span>`;
+}
+
+/* ---------- events ---------- */
+function evTable(){
+  const ids=sel==='channel'?D.channel.ids:[sel],many=ids.length>1;
+  const ev=ids.flatMap(id=>S[id].events.map(e=>({...e,id}))).sort((a,b)=>b.icum-a.icum).slice(0,10),icMax=Math.max(1,...ev.map(e=>e.icum));
+  $('#ev-title').textContent=many?'Strongest heatwaves at the SBC buoys':`Strongest heatwaves at ${nameOf(sel)}`;
+  $('#evtable').innerHTML=`<thead><tr>${many?'<th>Buoy</th>':''}<th>Began</th><th>Days</th><th>Peak above normal</th><th>Peak water</th><th>Cumulative °C·days</th><th>Category</th></tr></thead><tbody>${ev.map(e=>`<tr>${many?`<td>${esc(S[e.id].name)}</td>`:''}<td>${fD(parseD(e.start))}</td><td>${e.days}${e.ongoing?' <span style="color:var(--ink3)">so far</span>':''}</td><td><span class="pill deg" style="background:${rampCol(e.imax/8)};color:${inkOn(rampCol(e.imax/8))}">${sgn(e.imax)} °C</span></td><td>${num(e.peak_sst)} °C</td><td><span class="pill deg" style="background:${rampCol(e.icum/icMax)};color:${inkOn(rampCol(e.icum/icMax))}">${num(e.icum,0)}</span></td><td><span class="pill" style="background:${CAT[e.cat]};color:${pillInk(e.cat)}">${CATN[e.cat]}</span></td></tr>`).join('')}</tbody>`;
+}
+
+/* ---------- go ---------- */
+document.fonts&&document.fonts.ready.then(()=>{kick();if(D){bcDraw();ycDraw()}});
+load();
+setInterval(()=>{if(document.visibilityState==='visible')fetch('data/channel.json?v='+Date.now(),{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&D&&j.generated!==D.generated){D=j;index();buildChips();renderAll()}}).catch(()=>{})},30*60*1000);
+}
+</script>
+</body>
+</html>
