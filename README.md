@@ -1,9 +1,9 @@
 <p align="center">
-  <a href="https://sarah-cleo.github.io/SBC-Super-El-Nino/"><img src="assets/banner.png" width="100%" alt="Santa Barbara Channel Heat Trace Plot. Sea surface temperature and the 2026–27 super El Niño, shown as the Heat Trace Plot: one loop per year, January at the top, in NASA's blue, white and crimson colors."></a>
+  <a href="https://sarah-cleo-amiri.github.io/SBC-Super-El-Nino/"><img src="assets/banner.png" width="100%" alt="Santa Barbara Channel Heat Trace Plot. Sea surface temperature and the 2026–27 super El Niño, shown as the Heat Trace Plot: one loop per year, January at the top, in NASA's blue, white and crimson colors."></a>
 </p>
 
 <p align="center">
-  <a href="https://sarah-cleo.github.io/SBC-Super-El-Nino/"><img src="assets/button-dashboard.svg" height="52" alt="Open the live dashboard"></a>
+  <a href="https://sarah-cleo-amiri.github.io/SBC-Super-El-Nino/"><img src="assets/button-dashboard.svg" height="52" alt="Open the live dashboard"></a>
   &nbsp;
   <a href="pipeline/"><img src="assets/button-code.svg" height="52" alt="Read the code"></a>
 </p>
@@ -16,7 +16,7 @@
 
 **Sea Surface Temperature (SST) & the 2026–27 “Super” El Niño: a live marine heatwave dashboard for the Santa Barbara Channel (SBC), built from NOAA buoy sea surface temperatures.**
 
-**Live dashboard:** https://sarah-cleo.github.io/SBC-Super-El-Nino/
+**Live dashboard:** https://sarah-cleo-amiri.github.io/SBC-Super-El-Nino/
 
 Each buoy's water temperature is measured against its own 1991–2020 normal, and its monthly departures are traced around the year as a **Heat Trace Plot**, one loop per year. The plot is adapted from NASA's Scientific Visualization Studio's [NASA Climate Spiral 1880–Present](https://svs.gsfc.nasa.gov/5190/) (SVS 5190) and Ed Hawkins's climate spiral. Marine heatwaves are detected following Hobday et al. (2016, 2018). A scheduled GitHub Action refreshes the data every three hours, so the page keeps up with the 2026 super El Niño and whatever comes after it.
 
