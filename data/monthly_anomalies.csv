@@ -394,7 +394,7 @@ station,name,month,sst_c,anomaly_c,heatwave_days,max_category
 46054,West Santa Barbara Channel,2026-09,19.73,3.69,24,2.0
 46054,West Santa Barbara Channel,2026-10,20.86,4.91,31,3.0
 46054,West Santa Barbara Channel,2026-11,21.96,6.87,30,4.0
-46054,West Santa Barbara Channel,2026-12,20.87,6.56,15,3.0
+46054,West Santa Barbara Channel,2026-12,20.87,6.55,15,3.0
 46053,East Santa Barbara Channel,1994-01,14.78,0.64,0,0.0
 46053,East Santa Barbara Channel,1994-02,13.9,0.08,0,0.0
 46053,East Santa Barbara Channel,1994-03,14.15,0.85,0,0.0
